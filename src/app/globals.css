@@ -3,47 +3,130 @@
 @tailwind utilities;
 
 :root {
-  --background: #0b0e14;
-  --foreground: #f2f3f5;
+  color-scheme: light;
+  --background: #f6f5f1;
+  --foreground: #111111;
+  --surface: #ffffff;
+  --surface-muted: #eceae3;
+  --border: #e2dfd7;
+  --border-strong: #cbc7bc;
+  --muted-foreground: #5e5c56;
+  --primary: #111111;
+  --primary-foreground: #fafafa;
+  --accent: #d9481e;
+  --accent-soft: rgba(217, 72, 30, 0.1);
+  --success: #15803d;
+  --destructive: #b91c1c;
+  --stage-bg: #0d0d0f;
+  --stage-surface: #141417;
+  --stage-border: rgba(255, 255, 255, 0.1);
 }
 
-body {
-  color: var(--foreground);
-  background: var(--background);
-  font-feature-settings: "rlig" 1, "calt" 1;
+html.dark {
+  color-scheme: dark;
+  --background: #0a0a0a;
+  --foreground: #fafafa;
+  --surface: #121212;
+  --surface-muted: #1a1a1a;
+  --border: #262626;
+  --border-strong: #3a3a3a;
+  --muted-foreground: #a1a1a1;
+  --primary: #fafafa;
+  --primary-foreground: #0a0a0a;
+  --accent: #f05a2b;
+  --accent-soft: rgba(240, 90, 43, 0.14);
+  --success: #22c55e;
+  --destructive: #ef4444;
+  --stage-bg: #0d0d0f;
+  --stage-surface: #141417;
+  --stage-border: rgba(255, 255, 255, 0.1);
 }
 
-/* Custom scrollbars for Discord dark vibe */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: #121317;
-}
-::-webkit-scrollbar-thumb {
-  background: #282a30;
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #5865f2;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    color: var(--foreground);
+    background-color: var(--background);
+    font-feature-settings: "rlig" 1, "calt" 1;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
 }
 
-.blueprint-grid {
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
-  background-size: 32px 32px;
+/* Always-dark optical viewing bay for social embeds */
+.optical-stage {
+  color-scheme: only dark;
+  background-color: var(--stage-bg);
+  color: #fafafa;
 }
 
-.specular-border {
-  position: relative;
+/* Single-row horizontal tablist without scrollbar clutter */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
-.specular-border::before {
-  content: '';
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Subtle loading shimmer for live OG image generation */
+@keyframes og-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.og-shimmer::after {
+  content: "";
   position: absolute;
-  top: 0;
-  left: 10%;
-  right: 10%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16) 50%, transparent);
-  pointer-events: none;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.06) 50%,
+    transparent 100%
+  );
+  animation: og-shimmer 1.4s ease-in-out infinite;
+}
+
+/* WhatsApp subtle geometric canvas texture */
+.wa-chat-pattern {
+  background-color: #0b141a;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* Telegram subtle night canvas */
+.tg-chat-pattern {
+  background-color: #0e1621;
+  background-image: radial-gradient(rgba(36, 161, 222, 0.06) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  body {
+    transition: none;
+  }
+  .og-shimmer::after {
+    animation: none;
+  }
 }

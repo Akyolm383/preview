@@ -1,10 +1,16 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { ArrowLeft, Check, Copy, Download, Share2, Sparkles } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+import { Download, Plus } from "lucide-react";
 import { getThemeConfig } from "@/lib/platform";
+import { StudioHeader } from "@/components/StudioHeader";
+import { CopyButton } from "@/components/CopyButton";
+import {
+  PlatformPreviewStage,
+  type PreviewPlatform,
+} from "@/components/PlatformPreviewStage";
 
 interface ClientDynamicViewProps {
   title: string;
@@ -13,184 +19,199 @@ interface ClientDynamicViewProps {
   ogImageUrl: string;
 }
 
+function toPreviewPlatform(theme: string): PreviewPlatform {
+  const lower = (theme || "").toLowerCase();
+  if (
+    lower === "discord" ||
+    lower === "whatsapp" ||
+    lower === "twitter" ||
+    lower === "instagram" ||
+    lower === "telegram"
+  ) {
+    return lower;
+  }
+  if (lower === "x") return "twitter";
+  return "discord";
+}
+
+function formatSlug(str: string): string {
+  return str
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => encodeURIComponent(part))
+    .join("+");
+}
+
 export default function ClientDynamicView({
   title,
   subtitle,
   theme,
   ogImageUrl,
 }: ClientDynamicViewProps) {
-  const [copied, setCopied] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
 
-  const formatSlug = (str: string) => {
-    return str
-      .trim()
-      .split(/\s+/)
-      .map((part) => encodeURIComponent(part))
-      .join("+");
-  };
-
-  const canonicalUrl = `https://p.ramazanakyol.me/${formatSlug(title)}${
+  const canonicalPath = `/${formatSlug(title)}${
     subtitle ? `?${formatSlug(subtitle)}` : ""
   }`;
+  const canonicalUrl = `https://p.ramazanakyol.me${canonicalPath}`;
 
   const [fullUrl, setFullUrl] = useState(canonicalUrl);
+  const [hasLockedTheme, setHasLockedTheme] = useState(false);
+  const [platform, setPlatform] = useState<PreviewPlatform>(() =>
+    toPreviewPlatform(theme)
+  );
 
   useEffect(() => {
-    setMounted(true);
-    if (typeof window !== "undefined") {
-      setFullUrl(window.location.href.replace(/%20/g, "+"));
-    }
+    if (typeof window === "undefined") return;
+    setFullUrl(window.location.href.replace(/%20/g, "+"));
+    const params = new URLSearchParams(window.location.search);
+    const urlTheme = params.get("theme");
+    setHasLockedTheme(Boolean(urlTheme && urlTheme !== "auto"));
   }, []);
 
-  const copyToClipboard = () => {
-    navigator.clipboard.writeText(fullUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
-  };
+  const effectiveTheme = hasLockedTheme ? theme : platform;
+  const themeConfig = getThemeConfig(effectiveTheme);
 
-  const themeConfig = getThemeConfig(theme);
-  const spineColor = themeConfig.spineClass;
+  const stageOgImageUrl = hasLockedTheme
+    ? ogImageUrl
+    : ogImageUrl.replace(/([?&]theme=)[^&]*/, `$1${effectiveTheme}`);
+
+  const downloadFilename = `${(title || "preview")
+    .toLowerCase()
+    .replace(/[^a-z0-9\u00c0-\u024f]+/gi, "-")
+    .replace(/^-|-$/g, "") || "preview"}-og.png`;
 
   return (
-    <main className="min-h-screen bg-obsidian text-text-high flex flex-col justify-between p-4 md:p-8">
-      {/* Top Bar */}
-      <header className="max-w-5xl mx-auto w-full flex items-center justify-between pb-6 border-b border-surface-border/50">
-        <Link
-          href="/"
-          className="flex items-center gap-2 text-sm text-text-muted hover:text-white transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Oluşturucuya Dön</span>
-        </Link>
+    <div className="flex min-h-[100dvh] flex-col bg-background text-foreground">
+      <StudioHeader mode="dynamic" />
 
-        <div className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald animate-pulse" />
-          <span className="text-xs font-mono text-emerald uppercase tracking-wider font-semibold">
-            Universal Edge Ready
-          </span>
-        </div>
-      </header>
+      <main className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col justify-center px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
+          {/* Left Column (5 cols): Decoded Card Metadata & Actions */}
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-5"
+          >
+            <h1 className="break-words text-3xl font-semibold tracking-[-0.03em] text-foreground sm:text-4xl">
+              {title || "p.ramazanakyol.me"}
+            </h1>
 
-      {/* Main Content Area */}
-      <div className="max-w-4xl mx-auto w-full my-auto py-10 flex flex-col items-center text-center">
-        {/* Badge */}
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-1 border border-surface-border text-xs text-text-sec mb-6 font-mono">
-          <Sparkles className="w-3.5 h-3.5 text-blurple" />
-          <span>Sosyal Medya Canlı Önizleme Kartı</span>
-        </div>
+            {subtitle && (
+              <p className="mt-2 break-words text-base text-muted-foreground">
+                {subtitle}
+              </p>
+            )}
 
-        {/* Discord Chat Simulator Card */}
-        <div className="w-full max-w-2xl bg-surface-chat rounded-lg border border-surface-border/60 p-5 text-left shadow-2xl mb-8">
-          {/* User message header */}
-          <div className="flex items-center gap-3 mb-3">
-            <div className="relative w-10 h-10 rounded-full overflow-hidden border border-white/10">
-              <Image
-                src="/images/avatar.png"
-                alt="Ramazan"
-                width={40}
-                height={40}
-                className="object-cover"
-                unoptimized
-              />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold text-white">p.ramazanakyol</span>
-                <span className="text-[10px] bg-blurple text-white px-1.5 py-0.5 rounded font-mono font-medium">
-                  BOT / APP
-                </span>
-                <span className="text-xs text-text-gutter">Bugün saat 15:24</span>
+            {/* Metadata specs */}
+            <dl className="mt-6 divide-y divide-border border-y border-border text-xs">
+              <div className="flex items-center justify-between py-3">
+                <dt className="text-muted-foreground">Aktif tema</dt>
+                <dd className="flex items-center gap-2 font-mono font-medium text-foreground">
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 rounded-full border border-black/15 dark:border-white/20"
+                    style={{ backgroundColor: themeConfig.accentColor }}
+                  />
+                  {themeConfig.name}
+                </dd>
               </div>
-              <p className="text-xs font-mono text-text-muted mt-0.5 break-all">
-                {fullUrl}
-              </p>
-            </div>
-          </div>
+              <div className="flex items-center justify-between py-3">
+                <dt className="text-muted-foreground">Görsel boyutu</dt>
+                <dd className="font-mono tabular-nums text-foreground">
+                  1200×630 PNG
+                </dd>
+              </div>
+              <div className="flex items-center justify-between py-3">
+                <dt className="text-muted-foreground">Tema modu</dt>
+                <dd className="font-mono text-foreground">
+                  {hasLockedTheme ? `Sabit (${theme})` : "Platforma göre"}
+                </dd>
+              </div>
+            </dl>
 
-          {/* Discord Embed Container */}
-          <div className="relative flex rounded bg-surface-card border border-white/5 overflow-hidden pl-3 py-3 pr-4">
-            {/* Left Accent Spine */}
-            <div className={`absolute left-0 top-0 bottom-0 w-1 ${spineColor}`} />
-
-            <div className="w-full">
-              <p className="text-[11px] font-mono text-text-muted uppercase tracking-wider font-semibold mb-1">
-                p.ramazanakyol.me
-              </p>
-
-              <h3 className="text-base font-bold text-white mb-1">{title}</h3>
-
-              {subtitle && (
-                <p className="text-xs text-text-sec mb-3">{subtitle}</p>
-              )}
-
-              {/* Dynamic Image Container */}
-              <div className="mt-2 rounded overflow-hidden border border-white/10 bg-black aspect-[1200/630] relative w-full">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={ogImageUrl}
-                  alt={title}
-                  className="w-full h-full object-cover"
+            {/* Shareable URL box */}
+            <div className="mt-6">
+              <label
+                htmlFor="dynamic-share-url"
+                className="mb-1.5 block text-xs font-medium text-foreground"
+              >
+                Paylaşım linki
+              </label>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input
+                  id="dynamic-share-url"
+                  type="text"
+                  readOnly
+                  value={fullUrl}
+                  onFocus={(e) => e.currentTarget.select()}
+                  className="min-h-[44px] min-w-0 flex-1 rounded-control border border-border bg-surface px-3 font-mono text-xs text-foreground select-all focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+                />
+                <CopyButton
+                  text={fullUrl}
+                  label="Kopyala"
+                  copiedLabel="Kopyalandı"
+                  variant="primary"
+                  className="w-full sm:w-auto"
                 />
               </div>
-
-              <div className="mt-2 flex items-center justify-between text-[11px] text-text-gutter font-mono">
-                <span>{themeConfig.badgeLabel}</span>
-                <span>1200×630 PNG</span>
-              </div>
             </div>
-          </div>
+
+            {/* Secondary Actions */}
+            <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <a
+                href={stageOgImageUrl}
+                download={downloadFilename}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-control border border-border bg-surface px-4 text-sm font-medium text-foreground transition-colors hover:border-border-strong hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>PNG indir</span>
+              </a>
+
+              <Link
+                href="/"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-control border border-border bg-surface px-4 text-sm font-medium text-foreground transition-colors hover:border-border-strong hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Yeni kart oluştur</span>
+              </Link>
+            </div>
+          </motion.div>
+
+          {/* Right Column (7 cols): Optical Preview Stage */}
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              duration: 0.34,
+              delay: 0.06,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className="lg:col-span-7"
+          >
+            <PlatformPreviewStage
+              platform={platform}
+              onPlatformChange={setPlatform}
+              effectiveTheme={effectiveTheme}
+              renderedTitle={title}
+              renderedSubtitle={subtitle}
+              fullShareUrl={fullUrl}
+              shareablePath={canonicalPath}
+              liveOgImageUrl={stageOgImageUrl}
+              showOpenPageLink={false}
+            />
+          </motion.div>
         </div>
+      </main>
 
-        {/* Action Controls */}
-        <div className="flex flex-wrap items-center justify-center gap-4">
-          <button
-            onClick={copyToClipboard}
-            className={`flex items-center gap-2 px-6 py-3 rounded font-medium text-sm transition-all duration-200 ${
-              copied
-                ? "bg-emerald text-black shadow-glow-emerald"
-                : "bg-blurple hover:bg-blurple/90 text-white shadow-glow"
-            }`}
-          >
-            {copied ? (
-              <>
-                <Check className="w-4 h-4" />
-                <span>Link Kopyalandı!</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-4 h-4" />
-                <span>Paylaşım Linkini Kopyala</span>
-              </>
-            )}
-          </button>
-
-          <a
-            href={ogImageUrl}
-            download={`${title}-preview.png`}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center gap-2 px-5 py-3 rounded bg-surface-1 border border-surface-border text-sm text-text-high hover:border-white/30 transition-all font-medium"
-          >
-            <Download className="w-4 h-4" />
-            <span>Görseli İndir (PNG)</span>
-          </a>
-
-          <Link
-            href="/"
-            className="flex items-center gap-2 px-5 py-3 rounded bg-surface-1 border border-surface-border text-sm text-text-muted hover:text-white transition-all font-medium"
-          >
-            <span>Yeni Link Oluştur</span>
-          </Link>
+      <footer className="border-t border-border bg-background">
+        <div className="mx-auto flex max-w-[1280px] flex-col items-start justify-between gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:px-6 lg:px-8">
+          <p className="font-mono">© 2026 p.ramazanakyol.me</p>
+          <p>Open Graph önizleme kartı</p>
         </div>
-      </div>
-
-      {/* Footer */}
-      <footer className="max-w-5xl mx-auto w-full text-center py-4 border-t border-surface-border/50 text-xs text-text-gutter">
-        <p>
-          p.ramazanakyol.me • Vercel Edge Serverless • Powered by Next.js & Satori
-        </p>
       </footer>
-    </main>
+    </div>
   );
 }
